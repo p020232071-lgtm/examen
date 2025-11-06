@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lenguajes - Cuadro Digital Interactivo (Cobaej)</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+        /* ===================================================================
+        ======================== 0. Variables y Reset =======================
+        ===================================================================*/
+        :root {
+            /* Colores Base - Rosa / Pink Theme */
+            --color-principal: #e91e63; /* Rosa Fuerte */
+            --color-secundario: #f48fb1; /* Rosa Más Suave */
+            --color-terciario: #ad1457; /* Rosa Oscuro */
+            --color-fondo-app: #ffebee; /* Fondo Rosado muy claro */
+            --color-fondo-claro: #ffffff; /* Fondo de tarjetas */
+            --color-texto: #333;
+            --sombra-card: 0 8px 25px rgba(0, 0, 0, 0.15); 
+            --transicion-rapida: 0.3s ease-out;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        
+        body {
+            margin: 0;
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--color-fondo-app);
+            color: var(--color-texto);
+            display: flex;
+            justify-content: center;
+            align-items: center; 
+            min-height: 100vh;
+            padding: 20px; 
+            overflow-x: hidden; 
+            position: relative;
+        }
+
+        /* Destellos de fondo en movimiento */
+        .sparkle-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0; 
+        }
+
+        .sparkle {
+            position: absolute;
+            background: radial-gradient(circle at center, rgba(255, 182, 193, 0.7) 0%, rgba(255, 255, 255, 0) 70%); 
+            border-radius: 50%;
+            opacity: 0;
+            animation: sparkle-move linear infinite;
+            filter: blur(10px); 
+        }
+
+        @keyframes sparkle-move {
+            0% {
+                transform: translate(var(--x-start), var(--y-start)) scale(0);
+                opacity: 0;
+            }
+            20% {
+                opacity: 0.8;
+                transform: translate(var(--x-start), var(--y-start)) scale(1);
+            }
+            80% {
+                opacity: 0.2;
+            }
+            100% {
+                transform: translate(var(--x-end), var(--y-end)) scale(0.5);
+                opacity: 0;
+            }
+        }
+
+
+        /* ===================================================================
+        ========================= 1. Contenedor Principal (App) =============
+        ===================================================================*/
+        .container {
+            width: 1300px; /* Tamaño grande */
+            max-width: 98%; 
+            background-color: var(--color-fondo-claro);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35); 
+            border-radius: 25px; 
+            overflow: hidden;
+            z-index: 10;
+            position: relative; 
+            display: flex;
+            flex-direction: column;
+            min-height: 90vh; 
+        }
+
+        /* ===================================================================
+        ========================= 2. Encabezado y Logos =====================
+        ===================================================================*/
+        .header-bar {
+            background: linear-gradient(135deg, var(--color-principal), var(--color-terciario)); 
+            color: white;
+            border-bottom: 5px solid var(--color-secundario);
+            font-size: 2.2rem; 
+            text-transform: uppercase;
+            padding: 1.2rem 2.5rem; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            position: sticky; 
+            top: 0;
+            z-index: 20;
+        }
+
+        .header-title-wrapper {
+            flex-grow: 1;
+            text-align: center;
+            font-weight: 800; 
+            letter-spacing: 1.5px;
+        }
+
+        .header-title-wrapper span {
+            font-size: 1.2rem;
+            font-weight: 400;
+            display: block;
+            margin-top: 5px;
+        }
+        
+        /* Slots de Logos */
+        .logo-slot {
+            height: 60px; 
+            width: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            overflow: hidden;
+            background-color: rgba(255, 255, 255, 0.2); 
+            border: 3px solid rgba(255, 255, 255, 0.5); 
+        }
+        .logo-slot img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        /* .logo-slot i {  ESTA REGLA NO ES NECESARIA YA QUE NO USAMOS I TAGS PARA LOGOS ESPECÍFICOS AQUÍ
+            font-size: 2.5rem;
+            color: rgba(255, 255, 255, 0.8);
+        } */
+
+        /* Botón de Menú - SOLO VISIBLE EN MÓVIL */
+        .menu-button {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            margin-left: 20px;
+            display: none; 
+        }
+
+        /* ===================================================================
+        =========================== 2.5. Sidebar / Menú lateral =============
+        ===================================================================*/
+        .sidebar {
+            width: 280px; 
+            background-color: var(--color-fondo-claro);
+            box-shadow: 5px 0 15px rgba(0, 0, 0, 0.05);
+            padding: 20px 0;
+            position: absolute; 
+            height: 100%;
+            left: 0; /* CORRECCIÓN: Menú visible por defecto en desktop */
+            top: 0;
+            transition: left var(--transicion-rapida);
+            z-index: 50; 
+            border-right: 1px solid #eee;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.active {
+            left: 0; 
+        }
+
+        .sidebar h4 {
+            color: var(--color-principal);
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .sidebar ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            flex-grow: 1;
+        }
+
+        .sidebar ul li a {
+            display: block;
+            padding: 12px 25px;
+            color: var(--color-texto);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 1.05rem;
+            border-left: 5px solid transparent;
+            transition: all var(--transicion-rapida);
+        }
+
+        .sidebar ul li a:hover,
+        .sidebar ul li a.active {
+            background-color: var(--color-fondo-app);
+            color: var(--color-principal);
+            border-left-color: var(--color-principal);
+        }
+
+        .sidebar-footer {
+            padding: 20px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #777;
+            border-top: 1px solid #eee;
+        }
+
+
+        /* ===================================================================
+        ========================== 3. Contenido Principal (Grid y Modal) ====
+        ===================================================================*/
+        .main-content {
+            display: flex;
+            flex-grow: 1; 
+        }
+
+        .content-area {
+            flex-grow: 1;
+            padding: 30px; 
+            margin-left: 280px; /* CORRECCIÓN: Margen fijo para el sidebar en desktop */
+            transition: none;
+        }
+        
+        /* .content-area.shifted ya no es necesaria en desktop */
+
+
+        /* Cuadrícula de Lenguajes */
+        .language-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); 
+            gap: 25px; 
+            padding: 0; 
+        }
+
+        .lang-cell {
+            text-align: center;
+            cursor: pointer;
+            padding: 25px; 
+            border-radius: 15px; 
+            background-color: var(--color-fondo-claro);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08); 
+            transition: transform var(--transicion-rapida), box-shadow var(--transicion-rapida), border var(--transicion-rapida);
+            position: relative;
+            height: 180px; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid transparent; 
+        }
+
+        .lang-cell:hover {
+            transform: translateY(-10px); 
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.18);
+            border-color: var(--color-principal); 
+        }
+        
+        /* Estilo para el contenedor del logo SVG/IMG */
+        .lang-logo-container {
+            width: 70px; 
+            height: 70px;
+            margin-bottom: 12px;
+        }
+
+        .lang-logo-container svg, .lang-logo-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .lang-name {
+            font-size: 1.1rem; 
+            font-weight: 700; 
+            color: var(--color-texto);
+            text-transform: uppercase;
+        }
+
+        /* ===================================================================
+        ========================== 4. Modal (Ventana Emergente) ============
+        ===================================================================*/
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7); 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity var(--transicion-rapida), visibility var(--transicion-rapida);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background-color: var(--color-fondo-claro);
+            padding: 35px;
+            border-radius: 18px; 
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+            width: 90%;
+            max-width: 800px; 
+            position: relative;
+            transform: scale(0.85); 
+            transition: transform var(--transicion-rapida);
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh; 
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .close-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 1.8rem; 
+            color: var(--color-principal);
+            cursor: pointer;
+            transition: color var(--transicion-rapida), transform var(--transicion-rapida);
+            z-index: 10;
+        }
+
+        .close-button:hover {
+            color: var(--color-terciario); 
+            transform: rotate(90deg); 
+        }
+
+        .modal-content-wrapper {
+            padding-top: 15px;
+            overflow-y: auto; 
+            flex-grow: 1;
+        }
+
+        #modal-title {
+            color: var(--color-principal); 
+            font-size: 2.2rem;
+            margin-top: 0;
+            border-bottom: 3px solid var(--color-secundario); 
+            padding-bottom: 12px;
+            margin-bottom: 25px;
+            font-weight: 800;
+        }
+
+        .modal-info-box {
+            margin-bottom: 20px;
+            font-size: 1.05rem; 
+            line-height: 1.6;
+        }
+
+        .modal-info-box strong {
+            color: var(--color-terciario); 
+            display: block;
+            margin-bottom: 8px;
+            font-size: 1.2rem;
+        }
+
+        .modal-info-box p {
+            margin: 0;
+            padding-left: 15px;
+            border-left: 3px solid var(--color-secundario); 
+            background-color: #fffafa; 
+            padding: 10px 15px;
+            border-radius: 5px;
+        }
+
+        .modal-image-container {
+            width: 100%;
+            height: 250px; 
+            overflow: hidden;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        #modal-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+
+        /* ===================================================================
+        ========================= 5. Media Queries y Responsividad ==========
+        ===================================================================*/
+        @media (max-width: 1200px) {
+            .container {
+                width: 95%; 
+            }
+        }
+
+        @media (max-width: 992px) {
+            .header-bar .header-title-wrapper {
+                font-size: 1.8rem;
+            }
+            .header-bar .header-title-wrapper span {
+                font-size: 1rem;
+            }
+            .logo-slot {
+                height: 50px;
+                width: 50px;
+            }
+            /* .logo-slot i { NO NECESARIO
+                font-size: 2rem;
+            } */
+        }
+
+        /* AJUSTES CLAVE PARA MÓVIL */
+        @media (max-width: 768px) {
+            .container {
+                border-radius: 15px;
+                min-height: 95vh;
+            }
+            body {
+                padding: 10px;
+                align-items: flex-start; 
+            }
+
+            .header-bar {
+                padding: 1rem 1.5rem;
+                font-size: 1.6rem;
+                justify-content: space-between;
+            }
+            .menu-button {
+                display: block; /* Muestra el botón de menú en móvil */
+            }
+            .header-title-wrapper {
+                text-align: left; 
+                margin-left: 15px;
+                flex-grow: 0; 
+            }
+            .logo-slot {
+                height: 40px;
+                width: 40px;
+                border-width: 2px;
+            }
+
+            /* Aseguramos que los logos se muestren y el de la izquierda sea el primero */
+            .logo-slot:first-child { order: -1; display: flex; } /* Asegura que el primer logo esté a la izquierda */
+            .logo-slot:last-child { display: flex; } /* Asegura que el segundo logo (codigo rosa) siempre se vea */
+
+
+            .main-content {
+                flex-direction: column; 
+            }
+            
+            /* Ocultamos el margen del sidebar en móvil */
+            .content-area {
+                padding: 20px;
+                margin-left: 0; 
+            }
+
+            /* Sidebar para móvil: Se superpone al contenido y está oculto por defecto */
+            .sidebar {
+                position: fixed; 
+                height: 100vh;
+                top: 0;
+                left: -280px; /* OCULTA por defecto en móvil */
+                box-shadow: 10px 0 30px rgba(0,0,0,0.2);
+            }
+             .sidebar.active {
+                left: 0; /* MUESTRA al hacer clic en móvil */
+            }
+            
+            /* (Resto de estilos de móvil omitidos por brevedad, pero incluidos en el bloque anterior...) */
+            .language-grid {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); 
+                gap: 15px;
+            }
+            .lang-cell {
+                height: 140px;
+                padding: 15px;
+            }
+            .lang-logo-container {
+                width: 50px;
+                height: 50px;
+            }
+            .lang-name {
+                font-size: 0.9rem;
+            }
+
+            /* Modal en móvil */
+            .modal-content {
+                padding: 25px;
+                border-radius: 12px;
+            }
+            #modal-title {
+                font-size: 1.8rem;
+                margin-bottom: 15px;
+            }
+        }
+        @media (max-width: 480px) {
+             .header-bar {
+                font-size: 1.4rem;
+                padding: 0.8rem 1rem;
+            }
+            .lang-cell {
+                height: 120px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="sparkle-container"></div> 
+<div class="container">
+        <header class="header-bar">
+            <button class="menu-button" id="toggle-sidebar">
+                <i class="fas fa-bars"></i>
+            </button>
+            
+            <div class="logo-slot">
+                <img src="logo cobaej.jpg" alt="Logo COBAEJ">
+            </div>
+
+            <div class="header-title-wrapper">
+                LENGUAJES <span>(Cuadro Interactivo)</span>
+            </div>
+            
+            <div class="logo-slot">
+                <img src="codigo rosa.jpg" alt="Logo Código Rosa">
+            </div>
+        </header>
+
+        <div class="main-content">
+            <aside class="sidebar" id="sidebar">
+                <h4>Menú Principal</h4>
+                <ul>
+                    <li><a href="#" class="sidebar-link active" data-section="inicio">Inicio</a></li>
+                    <li><a href="#" class="sidebar-link" data-section="lenguajes">Lenguajes</a></li>
+                    <li><a href="#" class="sidebar-link" data-section="recursos">Recursos</a></li>
+                    <li><a href="#" class="sidebar-link" data-section="contacto">Contacto</a></li>
+                </ul>
+                <div class="sidebar-footer">
+                    &copy; 2023 COBAEJ y Código Rosa
+                </div>
+            </aside>
+
+            <section class="content-area" id="content-area">
+                
+                <div id="inicio-section" style="display: none; text-align: center; padding: 50px;">
+                    <h2 style="color: var(--color-principal); font-size: 2.5rem; margin-bottom: 20px;">Bienvenido al Cuadro Digital Interactivo de Lenguajes</h2>
+                    <p style="font-size: 1.2rem; line-height: 1.8;">Explora el fascinante mundo de la programación. Aquí encontrarás información detallada sobre diversos lenguajes, sus características y aplicaciones en la vida real. **Haz clic en 'Lenguajes' en el menú de la izquierda** para ver la cuadrícula.</p>
+                    <img src="https://via.placeholder.com/600x300/f8bbd0/ad1457?text=Explora+el+Mundo+de+la+Programación" alt="Programación" style="max-width: 100%; height: auto; border-radius: 15px; margin-top: 30px; box-shadow: var(--sombra-card);">
+                </div>
+
+                
+                <div id="lenguajes-section" class="language-grid">
+                    <div class="lang-cell" data-lang="swift">
+                        <div class="lang-logo-container">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Swift</title><path fill="#F05138" d="M12.98.05l-3.32 4.16L12.98.05zM5.33 1.34L.19 11.23l2.25 1.13 5.14-9.89L5.33 1.34zM10.19 5.34L.3 24l2.25-1.13 9.89-18.66L10.19 5.34zM12.78 19.82L9.46 24l2.25-4.18 1.07-2.02 2.25 4.18-5.32 2.01 5.32 2.02 2.25-4.18-1.07-2.02zM15.42 1.34l-2.25 4.18 5.14 9.89 2.25-1.13-5.14-9.89 2.25-4.18zM19.29 11.23L17.04 12.36l2.25-4.18 5.14 9.89-2.25 1.13L19.29 11.23z"/></svg>
+                        </div>
+                        <span class="lang-name">Swift</span>
+                    </div>
+
+                    <div class="lang-cell" data-lang="ruby">
+                        <div class="lang-logo-container">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Ruby</title><path fill="#CC342D" d="M22.95 2.14L18.8 17.65 12 24 5.2 17.65 1.05 2.14l1.37-1.37h19.03l1.5 1.37zM12 21.05l5.52-5.1-1.3-4.9-4.22 3.65-4.2-3.65-1.3 4.9L12 21.05zm4.83-9.15l-4.2-3.65L8.3 11.9l-1.3-4.9h1.6L12 11.9l3.4-4.9h1.6l-1.3 4.9zM15.17 6.1L12 10.7 8.83 6.1h-2.9l1.6 5.5-4.5 4.5 1.6 5.5h10.55l1.6-5.5-4.5-4.5 1.6-5.5h-2.9z"/></svg>
+                        </div>
+                        <span class="lang-name">Ruby</span>
+                    </div>
+
+                    <div class="lang-cell" data-lang="python">
+                        <div class="lang-logo-container">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Python</title><path fill="#3776AB" d="M12 9c-3.371 0-6.195 2.502-6.571 5.75H12V9zm-6.571 5.75C5.431 15.698 5.431 16.5 6 16.5h1.5C7.228 15.198 6.571 14 5 14zm12.571-5.75H12v5.75c3.371 0 6.195-2.502 6.571-5.75zm-1.571 5.75c.228-1.302.885-2.5 1.571-2.5h-1.5zM12 15.5c-3.371 0-6.195 2.502-6.571 5.75H12V15.5zm-6.571 5.75C5.431 22.198 5.431 23 6 23h1.5c.228-1.302.885-2.5 1.571-2.5zm12.571-5.75H12v5.75c3.371 0 6.195-2.502 6.571-5.75zm-1.571 5.75c.228-1.302.885-2.5 1.571-2.5h-1.5z"/></svg>
+                        </div>
+                        <span class="lang-name">Python</span>
+                    </div>
+
+                    <div class="lang-cell" data-lang="java">
+                        <div class="lang-logo-container">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Java</title><path fill="#007396" d="M12.016 0C5.38 0 0 5.378 0 12c0 6.622 5.38 12 12.016 12C18.62 24 24 18.622 24 12c0-6.622-5.38-12-11.984-12zm-3.053 5.432c.162.277.243.61.243.998s-.081.721-.243.998c-.16.277-.384.45-.668.52h-2.11c-.283-.07-.506-.243-.667-.52-.162-.277-.242-.61-.242-.998s.08-.721.242-.998c.16-.277.384-.45.667-.52h2.11c.284.07.507.243.668.52zm8.932 5.568c0-.665-.246-1.125-.738-1.38-.492-.255-1.16-.382-2.003-.382h-3.92V9.034c0-.285-.084-.526-.252-.72-.168-.194-.377-.291-.627-.291h-2.22c-.25 0-.46.097-.63.291-.17.194-.254.435-.254.72v10.038c0 .285.084.526.254.72.17.194.38.291.63.291h2.22c.25 0 .46-.097.627-.291.168-.194.252-.435.252-.72v-3.79h3.92c.844 0 1.511-.127 2.003-.38.492-.257.738-.717.738-1.382v-1.12c0-.666-.246-1.127-.738-1.38zm-2.235 2.12c-.22.148-.5.222-.84.222h-3.32V12.78h3.32c.34 0 .62.074.84.22.22.146.33.35.33.615v1.12c0 .263-.11.467-.33.613z"/></svg>
+                        </div>
+                        <span class="lang-name">Java</span>
+                    </div>
+                    
+                    <div class="lang-cell" data-lang="javascript">
+                        <div class="lang-logo-container">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>JavaScript</title><path fill="#F7DF1E" d="M0 0h24v24H0z"/><path fill="#000000" d="M12 21.5c-5.25 0-9.5-4.25-9.5-9.5S6.75 2.5 12 2.5s9.5 4.25 9.5 9.5-4.25 9.5-9.5 9.5zm-.5-14c-.875 0-1.5.75-1.5 1.5v3c0 .875.625 1.5 1.5 1.5h1c.875 0 1.5-.625 1.5-1.5V9c0-.875-.625-1.5-1.5-1.5h-1zm.5 8c-.625 0-1.125.5-1.125 1.125V17c0 .625.5 1.125 1.125 1.125s1.125-.5 1.125-1.125V16.125c0-.625-.5-1.125-1.125-1.125z"/></svg>
+                        </div>
+                        <span class="lang-name">JavaScript</span>
+                    </div>
+
+                    <div class="lang-cell" data-lang="php">
+                        <div class="lang-logo-container">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>PHP</title><path fill="#777BB4" d="M17.828 17.828L12 24l-5.828-6.172L.094 12 6.172 0l5.828 6.172L17.828 0l6.172 6.172-5.828 6.172 5.828 6.172zM12 8.414L7.586 12 12 15.586 16.414 12z"/></svg>
+                        </div>
+                        <span class="lang-name">PHP</span>
+                    </div>
+
+                    <div class="lang-cell" data-lang="html">
+                        <div class="lang-logo-container">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>HTML5</title><path fill="#E34C26" d="M3.75 0H20.25L18.75 19.5L12 24L5.25 19.5L3.75 0zm1.906 1.875L12 2.906l6.344-1.031L17.75 16.5l-5.75 3.875-5.75-3.875L5.656 1.875z"/></svg>
+                        </div>
+                        <span class="lang-name">HTML</span>
+                    </div>
+
+                    <div class="lang-cell" data-lang="css">
+                        <div class="lang-logo-container">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>CSS3</title><path fill="#1572B6" d="M2.25 0H21.75L19.75 21.75L12 24L4.25 21.75L2.25 0zm2.063 1.875L12 3.375l7.687-1.5L18.5 18.75l-6.5 2.125L5.5 18.75l-1.187-16.875z"/></svg>
+                        </div>
+                        <span class="lang-name">CSS</span>
+                    </div>
+                    
+                    <div class="lang-cell" data-lang="c">
+                        <div class="lang-logo-container">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>C Language</title><path fill="#A8B9CC" d="M12 0C5.373 0 0 5.373 0 12c0 6.627 5.373 12 12 12s12-5.373 12-12C24 5.373 18.627 0 12 0zm0 4.5c4.142 0 7.5 3.358 7.5 7.5s-3.358 7.5-7.5 7.5c-4.142 0-7.5-3.358-7.5-7.5s3.358-7.5 7.5-7.5zm0 1.5c-3.314 0-6 2.686-6 6s2.686 6 6 6c3.314 0 6-2.686 6-6s-2.686-6-6-6zm0 1.5c2.485 0 4.5 2.015 4.5 4.5s-2.015 4.5-4.5 4.5c-2.485 0-4.5-2.015-4.5-4.5s2.015-4.5 4.5-4.5zm0 1.5c-1.657 0-3 1.343-3 3s1.343 3 3 3c1.657 0 3-1.343 3-3s-1.343-3-3-3z"/></svg>
+                        </div>
+                        <span class="lang-name">C</span>
+                    </div>
+
+                    <div class="lang-cell" data-lang="cpp">
+                        <div class="lang-logo-container">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>C++</title><path fill="#00599C" d="M12 0C5.373 0 0 5.373 0 12c0 6.627 5.373 12 12 12s12-5.373 12-12C24 5.373 18.627 0 12 0zm0 4.5c4.142 0 7.5 3.358 7.5 7.5s-3.358 7.5-7.5 7.5c-4.142 0-7.5-3.358-7.5-7.5s3.358-7.5 7.5-7.5zm0 1.5c-3.314 0-6 2.686-6 6s2.686 6 6 6c3.314 0 6-2.686 6-6s-2.686-6-6-6zm0 1.5c2.485 0 4.5 2.015 4.5 4.5s-2.015 4.5-4.5 4.5c-2.485 0-4.5-2.015-4.5-4.5s2.015-4.5 4.5-4.5zm0 1.5c-1.657 0-3 1.343-3 3s1.343 3 3 3c1.657 0 3-1.343 3-3s-1.343-3-3-3z"/></svg>
+                        </div>
+                        <span class="lang-name">C++</span>
+                    </div>
+
+                    <div class="lang-cell" data-lang="csharp">
+                        <div class="lang-logo-container">
+                            <svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>C#</title><path fill="#239120" d="M12 0C5.373 0 0 5.373 0 12c0 6.627 5.373 12 12 12s12-5.373 12-12C24 5.373 18.627 0 12 0zm0 4.5c4.142 0 7.5 3.358 7.5 7.5s-3.358 7.5-7.5 7.5c-4.142 0-7.5-3.358-7.5-7.5s3.358-7.5 7.5-7.5zm0 1.5c-3.314 0-6 2.686-6 6s2.686 6 6 6c3.314 0 6-2.686 6-6s-2.686-6-6-6zm0 1.5c2.485 0 4.5 2.015 4.5 4.5s-2.015 4.5-4.5 4.5c-2.485 0-4.5-2.015-4.5-4.5s2.015-4.5 4.5-4.5zm0 1.5c-1.657 0-3 1.343-3 3s1.343 3 3 3c1.657 0 3-1.343 3-3s-1.343-3-3-3z"/></svg>
+                        </div>
+                        <span class="lang-name">C#</span>
+                    </div>
+                </div>
+                
+                <div id="recursos-section" style="display: none; text-align: center; padding: 50px;">
+                    <h2 style="color: var(--color-principal); font-size: 2.5rem; margin-bottom: 20px;">Recursos Adicionales</h2>
+                    <p style="font-size: 1.2rem; line-height: 1.8;">Aquí podrás encontrar enlaces útiles, tutoriales y guías para profundizar en el aprendizaje de los lenguajes de programación. ¡Próximamente!</p>
+                    <img src="https://via.placeholder.com/600x300/c2e2f3/1572B6?text=Explora+Nuestros+Recursos" alt="Recursos" style="max-width: 100%; height: auto; border-radius: 15px; margin-top: 30px; box-shadow: var(--sombra-card);">
+                </div>
+                <div id="contacto-section" style="display: none; text-align: center; padding: 50px;">
+                    <h2 style="color: var(--color-principal); font-size: 2.5rem; margin-bottom: 20px;">Contáctanos</h2>
+                    <p style="font-size: 1.2rem; line-height: 1.8;">Si tienes preguntas o sugerencias, no dudes en contactarnos. Estamos aquí para ayudarte en tu camino como programador.</p>
+                    <img src="https://via.placeholder.com/600x300/b2dfdb/00796b?text=Estamos+para+Servirte" alt="Contacto" style="max-width: 100%; height: auto; border-radius: 15px; margin-top: 30px; box-shadow: var(--sombra-card);">
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-content">
+            <button class="close-button" id="close-modal"><i class="fas fa-times"></i></button>
+
+            <div class="modal-image-container">
+                <img id="modal-image" src="" alt="Imagen de concepto del lenguaje" />
+            </div>
+
+            <div class="modal-content-wrapper">
+                <h3 id="modal-title"></h3>
+                
+                <div class="modal-info-box">
+                    <strong>Tipo de Lenguaje:</strong> 
+                    <p id="modal-type"></p>
+                </div>
+
+                <div class="modal-info-box">
+                    <strong>Características Clave:</strong> 
+                    <p id="modal-features"></p>
+                </div>
+
+                <div class="modal-info-box">
+                    <strong>Usos y Aplicaciones Reales:</strong> 
+                    <p id="modal-uses"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===================================================================
+        // ============================ LÓGICA JAVASCRIPT ====================
+        // ===================================================================
+
+        // 1. Base de Datos de Lenguajes (Mismo contenido que el anterior)
+        const languagesData = {
+            swift: {
+                title: "Swift",
+                type: "Compilado, Multi-paradigma (Orientado a Objetos, Funcional, Imperativo)",
+                features: "Rápido, seguro, moderno y expresivo. Diseñado por Apple para el desarrollo de aplicaciones robustas. Prioriza la seguridad en el código y el rendimiento, con una sintaxis concisa y fácil de leer.",
+                uses: "Es el lenguaje principal para desarrollar aplicaciones nativas en todo el ecosistema de Apple: iOS (iPhone/iPad), macOS (Mac), watchOS (Apple Watch) y tvOS (Apple TV). Es la base de aplicaciones como **Instagram** (parte de su iOS app), **Airbnb**, y es fundamental para cualquier desarrollador que quiera crear experiencias fluidas y de alto rendimiento en dispositivos Apple. También se usa en desarrollo de servidores con SwiftNIO.",
+                image: "https://via.placeholder.com/600x400/F05138/FFFFFF?text=Swift+App+Development" 
+            },
+            ruby: {
+                title: "Ruby",
+                type: "Interpretado, Orientado a Objetos Puro, Dinámico",
+                features: "Se enfoca en la simplicidad y productividad del desarrollador. Su filosofía es 'la mejor amiga del programador', buscando hacer que la programación sea divertida. Posee una sintaxis elegante que prioriza la legibilidad.",
+                uses: "Es muy popular en el desarrollo web backend, especialmente gracias a su framework **Ruby on Rails (RoR)**, que permite construir aplicaciones web de forma rápida y eficiente. Ejemplos de su uso son **Airbnb**, **GitHub**, **Shopify** (gran parte de su infraestructura) y **Basecamp**. También se utiliza para scripting, automatización y prototipado rápido.",
+                image: "https://via.placeholder.com/600x400/CC342D/FFFFFF?text=Ruby+on+Rails+Web+Dev" 
+            },
+            python: {
+                title: "Python",
+                type: "Interpretado, Alto Nivel, Multi-paradigma (Orientado a Objetos, Imperativo, Funcional)",
+                features: "Sintaxis clara y legible ('Pythonic'), lo que lo hace ideal para principiantes y para mantener código complejo. Gran cantidad de librerías y frameworks que extienden su funcionalidad.",
+                uses: "Es el rey de la **Inteligencia Artificial (IA)**, **Machine Learning (ML)** y **Data Science**, con librerías como TensorFlow, PyTorch y scikit-learn. También es muy usado en desarrollo web (**Django**, **Flask**), automatización de tareas (scripts), análisis de datos, desarrollo de videojuegos (Pygame) y aplicaciones de escritorio. Grandes empresas como **Google**, **YouTube**, **Instagram** y **Spotify** lo usan masivamente.",
+                image: "https://via.placeholder.com/600x400/3776AB/FFFFFF?text=Python+AI+Data+Science"
+            },
+            java: {
+                title: "Java",
+                type: "Compilado a Bytecode (JVM), Orientado a Objetos",
+                features: "'Escribe una vez, ejecuta en cualquier lugar' (Write Once, Run Anywhere) gracias a la Java Virtual Machine (JVM). Es un lenguaje robusto, seguro y de alto rendimiento, con un tipado estático fuerte.",
+                uses: "Es el lenguaje predominante en el desarrollo de aplicaciones **Android** (aunque Kotlin ha ganado terreno), sistemas empresariales a gran escala (Enterprise con **Spring Framework**), **Big Data** (Hadoop, Spark), servidores backend y aplicaciones de escritorio complejas. Bancos, grandes corporaciones y plataformas como **Twitter** (parte de su backend), **LinkedIn** y **Amazon** lo utilizan extensamente.",
+                image: "https://via.placeholder.com/600x400/007396/FFFFFF?text=Java+Enterprise+Android"
+            },
+            javascript: {
+                title: "JavaScript",
+                type: "Interpretado, Multi-paradigma, Dinámico, Basado en prototipos",
+                features: "El lenguaje de programación de la web. Permite la interactividad en sitios web. Con **Node.js**, puede ejecutarse también en el lado del servidor, haciendo posible el desarrollo Full-Stack con un solo lenguaje. Es extremadamente versátil.",
+                uses: "Esencial para el desarrollo web **frontend** (interactividad en el navegador), y con Node.js, para el **backend**. Frameworks como **React**, **Angular** y **Vue.js** potencian el frontend. Es la base de casi todas las aplicaciones web modernas como **Facebook**, **Netflix**, **Google Maps** y la mayoría de los sitios que visitas diariamente. También se usa para aplicaciones móviles (**React Native**) y de escritorio (**Electron**).",
+                image: "https://via.placeholder.com/600x400/F7DF1E/000000?text=JavaScript+Web+Interactive"
+            },
+            php: {
+                title: "PHP",
+                type: "Lenguaje de Scripting del Lado del Servidor",
+                features: "Fácil de aprender, se integra perfectamente con HTML. Gran comunidad y una vasta cantidad de recursos y frameworks disponibles. Muy eficiente para bases de datos y desarrollo web rápido.",
+                uses: "Dominante en el desarrollo web backend, especialmente para sitios dinámicos y sistemas de gestión de contenido (CMS). Es la base de plataformas gigantes como **WordPress**, **Facebook** (inicialmente), **Wikipedia** y Joomla. Ideal para construir blogs, tiendas online (**WooCommerce**), foros y aplicaciones web empresariales. Sigue siendo uno de los lenguajes más usados en el backend.",
+                image: "https://via.placeholder.com/600x400/777BB4/FFFFFF?text=PHP+Backend+Websites"
+            },
+            html: {
+                title: "HTML",
+                type: "Lenguaje de Marcado de Hipertexto (No es un lenguaje de programación)",
+                features: "Es el bloque de construcción fundamental de la web. Define la estructura y el contenido de las páginas web (títulos, párrafos, imágenes, enlaces, etc.). Es la base sobre la que se construyen todos los sitios.",
+                uses: "Creación de la estructura de cualquier documento web. Cada página que ves en internet está construida con HTML. Es indispensable para la creación de cualquier sitio web, ya sea un blog personal, una tienda en línea, una red social o una aplicación web compleja. Trabaja en conjunto con CSS y JavaScript para dar vida a la web.",
+                image: "https://via.placeholder.com/600x400/E34C26/FFFFFF?text=HTML+Web+Structure"
+            },
+            css: {
+                title: "CSS",
+                type: "Lenguaje de Hojas de Estilo (No es un lenguaje de programación)",
+                features: "Controla la presentación visual y el diseño de los documentos escritos en HTML (colores, fuentes, espaciado, diseño responsivo, animaciones). Separa el contenido de la presentación para mayor flexibilidad.",
+                uses: "Estilizado y diseño de páginas web. Permite que los sitios web se vean atractivos y se adapten a diferentes tamaños de pantalla (móvil, tablet, escritorio). Es crucial para la experiencia de usuario y el branding. Desde los colores de un botón hasta la distribución de un diseño complejo, CSS es lo que hace que una web se vea bien. Piensa en la estética de cualquier sitio, como **Google** o **Apple**, todo está orquestado por CSS.",
+                image: "https://via.placeholder.com/600x400/1572B6/FFFFFF?text=CSS+Web+Styling"
+            },
+            c: {
+                title: "C",
+                type: "Compilado, Estructural, Imperativo, Bajo Nivel",
+                features: "Uno de los lenguajes más antiguos e influyentes. Ofrece un control muy cercano al hardware, lo que lo hace extremadamente eficiente. Es la base de muchos otros lenguajes de programación.",
+                uses: "Desarrollo de **sistemas operativos** (kernels como **Linux**, **Windows**), controladores de dispositivos, **sistemas embebidos** (software para microcontroladores en electrodomésticos, coches), bases de datos (**MySQL**), videojuegos y sistemas de alto rendimiento. Si usas un sistema operativo, un dispositivo electrónico o un software complejo, es muy probable que una parte fundamental esté escrita en C.",
+                image: "https://via.placeholder.com/600x400/A8B9CC/000000?text=C+System+Programming"
+            },
+            cpp: {
+                title: "C++",
+                type: "Compilado, Extensión de C con Programación Orientada a Objetos (POO)",
+                features: "Ofrece alto rendimiento y control del sistema, combinado con la potencia de la POO. Permite la abstracción y organización del código en componentes reutilizables, manteniendo la eficiencia de C.",
+                uses: "Desarrollo de **videojuegos de alto rendimiento** (motores como **Unreal Engine**, **Unity**), sistemas operativos, navegadores web (**Chrome**, **Firefox**), software de diseño gráfico, aplicaciones de trading financiero de alta frecuencia y sistemas embebidos complejos. Es el lenguaje preferido para cualquier aplicación que requiera velocidad extrema y manejo de recursos.",
+                image: "https://via.placeholder.com/600x400/00599C/FFFFFF?text=C++Game+Engine+Browser"
+            },
+            csharp: {
+                title: "C#",
+                type: "Compilado (Plataforma .NET), Orientado a Objetos",
+                features: "Desarrollado por Microsoft, es un lenguaje moderno y versátil, fuertemente tipado. Combina la productividad con la potencia y es parte integral del ecosistema **.NET**.",
+                uses: "Aplicaciones de escritorio para Windows (**Windows Forms**, **WPF**), desarrollo web (**ASP.NET**), desarrollo de **videojuegos** (especialmente con el motor **Unity 3D**, usado en juegos como Hollow Knight o Cuphead), servicios en la nube (**Azure**) y aplicaciones móviles (Xamarin). Es la elección principal para desarrolladores que trabajan en el entorno de Microsoft.",
+                image: "https://via.placeholder.com/600x400/239120/FFFFFF?text=CSharp+Unity+WindowsApp"
+            }
+        };
+
+        // 2. Referencias del DOM
+        const modalOverlay = document.getElementById('modal-overlay');
+        const closeModalButton = document.getElementById('close-modal');
+        const langCells = document.querySelectorAll('.lang-cell');
+        
+        const modalTitle = document.getElementById('modal-title');
+        const modalType = document.getElementById('modal-type');
+        const modalFeatures = document.getElementById('modal-features');
+        const modalUses = document.getElementById('modal-uses'); 
+        const modalImage = document.getElementById('modal-image');
+
+        // Referencias para el menú lateral
+        const sidebar = document.getElementById('sidebar');
+        const toggleSidebarButton = document.getElementById('toggle-sidebar');
+        const contentArea = document.getElementById('content-area');
+        const sidebarLinks = document.querySelectorAll('.sidebar-link');
+        const sections = {
+            'inicio': document.getElementById('inicio-section'),
+            'lenguajes': document.getElementById('lenguajes-section'),
+            'recursos': document.getElementById('recursos-section'),
+            'contacto': document.getElementById('contacto-section')
+        };
+
+
+        // 3. Funciones de Control del Modal
+        const closeModal = () => {
+            modalOverlay.classList.remove('active');
+            document.body.style.overflow = ''; 
+        };
+
+        const openModal = (langKey) => {
+            const data = languagesData[langKey];
+            if (!data) return; 
+
+            // Llenar el texto
+            modalTitle.textContent = data.title;
+            modalType.textContent = data.type;
+            modalFeatures.textContent = data.features;
+            modalUses.textContent = data.uses;
+
+            // Llenar la imagen del concepto
+            modalImage.src = data.image;
+            modalImage.alt = `Imagen de concepto: ${data.title}`;
+            modalImage.style.display = 'block';
+
+            // Mostrar el modal
+            modalOverlay.classList.add('active');
+            document.body.style.overflow = 'hidden'; 
+        };
+
+        // 4. Lógica del Sidebar / Navegación
+        const toggleSidebar = () => {
+            // Esta función solo es relevante en vista móvil, ya que en desktop es fijo
+            if (window.innerWidth <= 768) {
+                sidebar.classList.toggle('active');
+            }
+        };
+
+        const showSection = (sectionId) => {
+            // Oculta todas las secciones
+            for (let id in sections) {
+                sections[id].style.display = 'none';
+            }
+            // Muestra la sección deseada
+            if (sections[sectionId]) {
+                // 'lenguajes' usa grid, otras usan block
+                sections[sectionId].style.display = (sectionId === 'lenguajes') ? 'grid' : 'block'; 
+            }
+
+            // Actualiza el estado activo del menú
+            sidebarLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('data-section') === sectionId) {
+                    link.classList.add('active');
+                }
+            });
+
+            // Cerrar sidebar si es móvil (después de hacer la selección)
+            if (window.innerWidth <= 768) {
+                sidebar.classList.remove('active');
+            }
+        };
+
+        // 5. Generación de Destellos
+        const createSparkles = (num) => {
+            const container = document.querySelector('.sparkle-container');
+            const colors = ['#f48fb1', '#ffc1e3', '#ffe0e0', '#e91e63']; 
+            for (let i = 0; i < num; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.classList.add('sparkle');
+                const size = Math.random() * 80 + 20; 
+                sparkle.style.width = `${size}px`;
+                sparkle.style.height = `${size}px`;
+                
+                // Posiciones de inicio y fin para la animación
+                const xStart = Math.random() * window.innerWidth * 1.5 - (window.innerWidth * 0.25);
+                const yStart = Math.random() * window.innerHeight * 1.5 - (window.innerHeight * 0.25);
+                const xEnd = Math.random() * window.innerWidth * 1.5 - (window.innerWidth * 0.25);
+                const yEnd = Math.random() * window.innerHeight * 1.5 - (window.innerHeight * 0.25);
+
+                sparkle.style.setProperty('--x-start', `${xStart}px`);
+                sparkle.style.setProperty('--y-start', `${yStart}px`);
+                sparkle.style.setProperty('--x-end', `${xEnd}px`);
+                sparkle.style.setProperty('--y-end', `${yEnd}px`);
+                
+                sparkle.style.animationDelay = `${Math.random() * 10}s`; 
+                sparkle.style.animationDuration = `${Math.random() * 15 + 10}s`; 
+
+                container.appendChild(sparkle);
+            }
+        };
+        createSparkles(20); 
+
+        // 6. Listeners
+        langCells.forEach(cell => {
+            cell.addEventListener('click', () => {
+                const langKey = cell.getAttribute('data-lang');
+                if (langKey) {
+                    openModal(langKey);
+                }
+            });
+        });
+
+        closeModalButton.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                closeModal();
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+                closeModal();
+            }
+             // Solo si es móvil, permite cerrar con Esc
+            if (e.key === 'Escape' && sidebar.classList.contains('active') && window.innerWidth <= 768) {
+                toggleSidebar();
+            }
+        });
+
+        // Event listener para el botón de menú
+        toggleSidebarButton.addEventListener('click', toggleSidebar);
+
+        // Event listeners para los enlaces del sidebar
+        sidebarLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault(); 
+                const sectionId = link.getAttribute('data-section');
+                showSection(sectionId);
+            });
+        });
+
+        // Mostrar la sección de inicio al cargar la página
+        document.addEventListener('DOMContentLoaded', () => {
+            showSection('inicio');
+        });
+    </script>
+</body>
+</html>s
